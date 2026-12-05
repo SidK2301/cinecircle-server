@@ -57,3 +57,15 @@ GET {{base}}/api/users/{{uid}}/following
 
 ### Unfollow (204)
 DELETE {{base}}/api/users/replace-with-target-id/follow
+
+### Admin user list (200 as Admin, 403 as Member or Curator)
+GET {{base}}/api/admin/users
+
+### Change a seed Curator to Member (200 as Admin)
+PUT {{base}}/api/admin/users/12db8db2-0027-4e81-b369-1eab954ed421/role
+Content-Type: application/json
+
+{"role":"MEMBER"}
+
+### Delete a disposable account (204 as Admin, including a retry)
+DELETE {{base}}/api/admin/users/replace-with-disposable-user-id
