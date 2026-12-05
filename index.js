@@ -4,6 +4,7 @@ import MongoStore from "connect-mongo";
 import express from "express";
 import session from "express-session";
 import mongoose from "mongoose";
+import { Follow } from "./Follows/model.js";
 import { User } from "./Users/model.js";
 import { users } from "./Users/routes.js";
 
@@ -13,7 +14,7 @@ if (!DATABASE_CONNECTION_STRING || !SESSION_SECRET || !CLIENT_URL) {
 }
 
 await mongoose.connect(DATABASE_CONNECTION_STRING);
-await User.init();
+await Promise.all([User.init(), Follow.init()]);
 
 const app = express();
 const production = NODE_ENV === "production";

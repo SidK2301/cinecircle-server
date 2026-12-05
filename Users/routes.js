@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { Router } from "express";
+import { follows } from "../Follows/routes.js";
 import { destroySession, requireUser } from "../middleware/auth.js";
 import { createUser, findUserById, findUserByUsername, toPublicUser, toSessionUser, updateUser } from "./dao.js";
 import { roles } from "./schema.js";
@@ -10,6 +11,7 @@ users.use((_req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
+users.use(follows);
 
 async function startSession(req, userId) {
   await new Promise((resolve, reject) =>
