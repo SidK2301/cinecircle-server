@@ -48,3 +48,14 @@ Each component fetches its own data. The auth contract above is implemented. Agr
 | demo_curator3 | CURATOR | 12db8db2-0027-4e81-b369-1eab954ed423 |
 
 These identities are for Phase 2. Seed scripts upsert by fixed ID and read the password from `SEED_PASSWORD`.
+
+## Follow API
+
+| Method and path | Access | Success |
+|---|---|---|
+| GET `/api/users/:uid/followers` | Public, active profile | 200, session-user-shaped summaries |
+| GET `/api/users/:uid/following` | Public, active profile | 200, session-user-shaped summaries |
+| POST `/api/users/:uid/follow` | Signed in, active target | 204 |
+| DELETE `/api/users/:uid/follow` | Signed in | 204 |
+
+Follow and unfollow are idempotent. Self-follow returns 400. `deleteFollowsByUser(uid)` removes incoming and outgoing relationships.

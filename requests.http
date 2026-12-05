@@ -45,3 +45,15 @@ POST {{base}}/api/users/signin
 Content-Type: application/json
 
 {"username":"{{signup.response.body.$.username}}","password":"{{password}}"}
+
+### Follow another active user (204)
+POST {{base}}/api/users/replace-with-target-id/follow
+
+### List followers (public, 200)
+GET {{base}}/api/users/replace-with-target-id/followers
+
+### List followed users (public, 200)
+GET {{base}}/api/users/{{uid}}/following
+
+### Unfollow (204)
+DELETE {{base}}/api/users/replace-with-target-id/follow
