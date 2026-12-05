@@ -1,0 +1,51 @@
+import "dotenv/config";
+import cors from "cors";
+import MongoStore from "connect-mongo";
+import express from "express";
+import session from "express-session";
+import mongoose from "mongoose";
+import { User } from "./Users/model.js";
+import { users } from "./Users/routes.js";
+
+const { DATABASE_CONNECTION_STRING, SESSION_SECRET, CLIENT_URL, NODE_ENV, PORT = 4000 } = process.env;
+if (!DATABASE_CONNECTION_STRING || !SESSION_SECRET || !CLIENT_URL) {
+  throw new Error("Set DATABASE_CONNECTION_STRING, SESSION_SECRET and CLIENT_URL before starting.");
+}
+
+await mongoose.connect(DATABASE_CONNECTION_STRING);
+await User.init();
+
+const app = express();
+const production = NODE_ENV === "production";
+if (production) app.set("trust proxy", 1);
+
+app.use(cors({ origin: CLIENT_URL, credentials: true }));
+app.use(express.json({ limit: "32kb" }));
+
+app.get("/api/health", (_req, res) => {
+  const readyState = mongoose.connection.readyState;
+  res.status(readyState === 1 ? 200 : 503).json({ database: readyState === 1 ? "connected" : "unavailable", readyState });
+});
+
+app.use(session({
+  name: "cinecircle.sid",
+  secret: SESSION_SECRET,
+  store: MongoStore.create({ mongoUrl: DATABASE_CONNECTION_STRING }),
+  resave: false,
+  saveUninitialized: false,
+  cookie: { httpOnly: true, secure: production, sameSite: "lax", maxAge: 7 * 24 * 60 * 60 * 1000 }
+}));
+app.use("/api/users", users);
+app.use((_req, res) => res.status(404).json({ message: "Route not found." }));
+app.use((error, _req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error.code === 11000) return res.status(400).json({ message: "That username is already taken." });
+  if (error.name === "ValidationError" || error.type === "entity.parse.failed") {
+    return res.status(400).json({ message: "Check the submitted fields and try again." });
+  }
+  if (error.status === 413) return res.status(413).json({ message: "The submitted data is too large." });
+  console.error(error.name);
+  res.status(500).json({ message: "Something went wrong. Try again." });
+});
+
+app.listen(PORT, () => console.log(`CineCircle API listening on port ${PORT}`));

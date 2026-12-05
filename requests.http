@@ -1,0 +1,47 @@
+@base = http://localhost:3000
+@username = phase1_{{$timestamp}}
+@password = Local-check-password-123
+@uid = {{signup.response.body.$._id}}
+
+### Database status through client rewrite
+GET {{base}}/api/health
+
+### Signup (201)
+# @name signup
+POST {{base}}/api/users/signup
+Content-Type: application/json
+
+{"username":"{{username}}","password":"{{password}}","role":"MEMBER"}
+
+### Duplicate username (400)
+POST {{base}}/api/users/signup
+Content-Type: application/json
+
+{"username":"{{signup.response.body.$.username}}","password":"{{password}}","role":"MEMBER"}
+
+### Admin signup rejected (400)
+POST {{base}}/api/users/signup
+Content-Type: application/json
+
+{"username":"{{username}}","password":"{{password}}","role":"ADMIN"}
+
+### Current session (200 signed in, 401 signed out)
+POST {{base}}/api/users/profile
+
+### Update own profile (200)
+PUT {{base}}/api/users/{{uid}}
+Content-Type: application/json
+
+{"firstName":"Demo","email":"demo@example.test","phone":"555-0100","username":"ignored"}
+
+### Profile (200). Check email and phone before and after signout.
+GET {{base}}/api/users/{{uid}}
+
+### Signout (204)
+POST {{base}}/api/users/signout
+
+### Signin (200)
+POST {{base}}/api/users/signin
+Content-Type: application/json
+
+{"username":"{{signup.response.body.$.username}}","password":"{{password}}"}
