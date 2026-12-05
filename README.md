@@ -59,3 +59,13 @@ These identities are for Phase 2. Seed scripts upsert by fixed ID and read the p
 | DELETE `/api/users/:uid/follow` | Signed in | 204 |
 
 Follow and unfollow are idempotent. Self-follow returns 400. `deleteFollowsByUser(uid)` removes incoming and outgoing relationships.
+
+## Admin user API
+
+| Method and path | Input | Success |
+|---|---|---|
+| GET `/api/admin/users` | Admin session | 200, array of session user summaries plus `status` |
+| PUT `/api/admin/users/:uid/role` | Admin session and `{ role }` with `MEMBER` or `CURATOR` | 200, updated user summary plus `status` |
+| DELETE `/api/admin/users/:uid` | Admin session | 204, including repeated deletes |
+
+The Admin role is managed by the seed runner. Admins cannot delete their own account. Deletion marks the account as `deleting`, runs all functions in `cleanup/userCleanup.js`, and removes the user record after cleanup succeeds. Teammates add idempotent cleanup functions accepting a user ID. Retrying a failed delete reruns cleanup.
