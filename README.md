@@ -69,3 +69,11 @@ Follow and unfollow are idempotent. Self-follow returns 400. `deleteFollowsByUse
 | DELETE `/api/admin/users/:uid` | Admin session | 204, including repeated deletes |
 
 The Admin role is managed by the seed runner. Admins cannot delete their own account. Deletion marks the account as `deleting`, runs all functions in `cleanup/userCleanup.js`, and removes the user record after cleanup succeeds. Teammates add idempotent cleanup functions accepting a user ID. Retrying a failed delete reruns cleanup.
+
+## Demo seed commands
+
+Set `SEED_PASSWORD` in the local environment or the deployment environment and run `npm run seed:all`. The seven usernames above are reserved. The runner writes only demo users and follows with fixed IDs. It leaves other accounts and data in place. Share the password privately.
+
+The optional `npm run seed:reset` accepts only `mongodb://localhost` or `mongodb://127.0.0.1` and uses a direct connection. It recreates demo accounts, removing their related data via the same cleanup list used for admin deletion. The standard seed command is appropriate for Atlas.
+
+Shreyash adds movie and review seed functions after follows. Itisha adds list seeds after movies and reviews. Each seed function should upsert its records by fixed ID.
