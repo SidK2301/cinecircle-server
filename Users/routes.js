@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { Router } from "express";
 import { follows } from "../Follows/routes.js";
+import { demoUserIds } from "../seed/identities.js";
 import { destroySession, requireUser } from "../middleware/auth.js";
 import { createUser, findUserById, findUserByUsername, toPublicUser, toSessionUser, updateUser } from "./dao.js";
 import { roles } from "./schema.js";
@@ -34,7 +35,11 @@ users.post("/signup", async (req, res) => {
   if (typeof password !== "string" || password.length < 8 || Buffer.byteLength(password) > 72) {
     return res.status(400).json({ message: "Use a password with at least 8 characters and at most 72 bytes." });
   }
-  const user = await createUser({ username: username.toLowerCase(), password: await bcrypt.hash(password, 10), role });
+  const normalizedUsername = username.toLowerCase();
+  if (Object.hasOwn(demoUserIds, normalizedUsername)) {
+    return res.status(400).json({ message: "That username is already taken." });
+  }
+  const user = await createUser({ username: normalizedUsername, password: await bcrypt.hash(password, 10), role });
   await startSession(req, user.id);
   res.status(201).json(toSessionUser(user));
 });
