@@ -70,6 +70,52 @@ Follow and unfollow are idempotent. Self-follow returns 400. `deleteFollowsByUse
 
 The Admin role is managed by the seed runner. Admins cannot delete their own account. Deletion marks the account as `deleting`, runs all functions in `cleanup/userCleanup.js`, and removes the user record after cleanup succeeds. Teammates add idempotent cleanup functions accepting a user ID. Retrying a failed delete reruns cleanup.
 
+## Movies, reviews and watchlist API
+
+Owner: Shreyash. Movie details and search come from TMDB through the client (`services/tmdb.ts` in the client repo). This API stores only what users create, plus a local copy of each movie they touch.
+
+### Shapes
+
+| Name | Shape |
+|---|---|
+| Movie summary | `{ _id, title, posterPath, releaseDate, genres }`. `_id` is the TMDB ID string, `posterPath` is a TMDB image path or `null`, `releaseDate` is `YYYY-MM-DD` or `null`. |
+| Movie snapshot (input) | `{ title, posterPath?, releaseDate?, genres? }`, sent by the client from TMDB data. The server has no TMDB key, so it validates these fields and upserts the Movie. |
+| Review | `{ _id, rating, text, createdAt, updatedAt, userId, movieId, author?, movie? }`. `rating` is a whole number from 1 to 10 and `text` is 1–2000 characters. `author` is a session-user summary and `movie` is a movie summary; each route below says which it includes. |
+| Rating stats | `{ [movieId]: { average, count } }`. `average` is rounded to one decimal place. Movies with no reviews are left out. |
+| Watchlist item | `{ movieId, movie, addedAt }`, where `movie` is a movie summary. |
+
+### Routes
+
+| Method and path | Access | Input | Success |
+|---|---|---|---|
+| GET `/api/movies/ratings?ids=603,27205` | Public | Up to 50 TMDB IDs | 200, rating stats |
+| GET `/api/movies/:movieId/reviews` | Public | None | 200, reviews with `author`, newest first |
+| POST `/api/movies/:movieId/reviews` | Signed in | `{ rating, text, movie: snapshot }` | 201, review with `author` and `movie` |
+| PUT `/api/reviews/:rid` | Author or Admin | `{ rating?, text? }` | 200, review with `author` and `movie` |
+| DELETE `/api/reviews/:rid` | Author or Admin | None | 204 |
+| GET `/api/users/:uid/reviews` | Public, active profile | None | 200, reviews with `movie`, newest first |
+| GET `/api/users/:uid/watchlist` | Public, active profile | None | 200, watchlist items, newest first |
+| POST `/api/users/:uid/watchlist` | Signed in as `:uid` | `{ movieId, movie: snapshot }` | 201 when added, 200 when already saved; the item |
+| DELETE `/api/users/:uid/watchlist/:movieId` | Signed in as `:uid` | None | 204, including when already removed |
+| GET `/api/admin/reviews` | Admin | None | 200, the newest 200 reviews with `author` (plus `status`) and `movie` |
+
+Errors use `{ message }`: 400 for an invalid movie ID, rating, text or snapshot; 401 when signed out; 403 when editing someone else's review or watchlist; 404 for a missing review or profile; 409 when the user has already reviewed the movie (edit the existing review instead). Each user has one review per movie. Public review lists leave out reviews whose author is being deleted.
+
+### Shared server helpers
+
+Reuse these rather than querying the collections directly:
+
+| Helper | Use |
+|---|---|
+| `parseMovieInput(movieId, snapshot)` and `upsertMovie(movie)` in `Movies/dao.js` | Validate a movie snapshot (null when invalid), then create or refresh the Movie. Call them whenever a user reviews, saves or lists a movie. |
+| `toMovieSummary(movie)` in `Movies/dao.js` | Movie summary JSON. |
+| `findLatestReviews(limit)` in `Reviews/dao.js` | Latest reviews with `author` and `movie` populated, for the Home feed. |
+| `findReviewsByUser(uid)` in `Reviews/dao.js` | A user's reviews with `movie` populated. |
+| `findRatingStats(movieIds)` in `Reviews/dao.js` | Rating stats for several movies. |
+| `toReviewJson(review)` in `Reviews/dao.js` | Review JSON. |
+
+`deleteReviewsByUser(uid)` and `deleteWatchlistByUser(uid)` are registered in `cleanup/userCleanup.js`.
+
 ## Demo seed commands
 
 Set `SEED_PASSWORD` in the local environment or the deployment environment and run `npm run seed:all`. The seven usernames above are reserved. The runner writes only demo users and follows with fixed IDs. It leaves other accounts and data in place. Share the password privately.
