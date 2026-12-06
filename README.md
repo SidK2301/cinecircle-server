@@ -97,7 +97,7 @@ Owner: Shreyash. Search and details pages call TMDB from the client (`services/t
 | POST `/api/movies/:movieId/reviews` | Signed in | `{ rating, text }` | 201, review with `author` and `movie` | Implemented |
 | PUT `/api/reviews/:rid` | Author or Admin | `{ rating?, text? }` | 200, review with `author` and `movie` | Implemented |
 | DELETE `/api/reviews/:rid` | Author or Admin | None | 204 | Implemented |
-| GET `/api/users/:uid/reviews` | Public, active profile | None | 200, reviews with `movie`, newest first | Planned |
+| GET `/api/users/:uid/reviews` | Public, active profile | None | 200, reviews with `movie`, newest first | Implemented |
 | GET `/api/users/:uid/watchlist` | Public, active profile | None | 200, watchlist items, newest first | Planned |
 | POST `/api/users/:uid/watchlist` | Signed in as `:uid` | `{ movieId }` | 201 when added, 200 when already saved; the item | Planned |
 | DELETE `/api/users/:uid/watchlist/:movieId` | Signed in as `:uid` | None | 204, including when already removed | Planned |

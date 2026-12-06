@@ -7,7 +7,7 @@ import mongoose from "mongoose";
 import { admin } from "./Admin/routes.js";
 import { Follow } from "./Follows/model.js";
 import { Review } from "./Reviews/model.js";
-import { movieReviews, reviews } from "./Reviews/routes.js";
+import { movieReviews, reviews, userReviews } from "./Reviews/routes.js";
 import { User } from "./Users/model.js";
 import { users } from "./Users/routes.js";
 
@@ -40,6 +40,7 @@ app.use(session({
   cookie: { httpOnly: true, secure: production, sameSite: "lax", maxAge: 7 * 24 * 60 * 60 * 1000 }
 }));
 app.use("/api/users", users);
+app.use("/api/users", userReviews);
 app.use("/api/admin", admin);
 app.use("/api/movies", movieReviews);
 app.use("/api/reviews", reviews);

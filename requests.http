@@ -100,3 +100,6 @@ Content-Type: application/json
 
 ### Delete your review (204 as author or Admin, 403 for anyone else, 404 once deleted)
 DELETE {{base}}/api/reviews/{{review.response.body.$._id}}
+
+### A user's reviews (public, 200 with movie summaries, 404 for a missing or deleting profile)
+GET {{base}}/api/users/{{uid}}/reviews

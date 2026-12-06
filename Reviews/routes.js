@@ -4,7 +4,7 @@ import { isMovieId, MovieUnavailableError, upsertMovie } from "../Movies/dao.js"
 import { findUserById } from "../Users/dao.js";
 import { roles } from "../Users/schema.js";
 import {
-  createReview, deleteReview, findReviewById, findReviewByUserAndMovie, findReviewsByMovie,
+  createReview, deleteReview, findReviewById, findReviewByUserAndMovie, findReviewsByMovie, findReviewsByUser,
   findReviewWithDetails, parseReviewInput, toReviewJson, updateReview
 } from "./dao.js";
 
@@ -60,6 +60,17 @@ movieReviews.post("/:movieId/reviews", requireUser, async (req, res) => {
     return res.status(401).json({ message: "Sign in to continue." });
   }
   res.status(201).json(toReviewJson(await findReviewWithDetails(review.id)));
+});
+
+// Mounted at /api/users, after the users router.
+export const userReviews = Router();
+userReviews.use(noStore);
+
+userReviews.get("/:uid/reviews", async (req, res) => {
+  const user = await findUserById(req.params.uid);
+  if (user?.status !== "active") return res.status(404).json({ message: "Profile not found." });
+  const reviews = await findReviewsByUser(req.params.uid);
+  res.json(reviews.map(toReviewJson));
 });
 
 // Mounted at /api/reviews.
