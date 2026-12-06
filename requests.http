@@ -69,3 +69,34 @@ Content-Type: application/json
 
 ### Delete a disposable account (204 as Admin, including a retry)
 DELETE {{base}}/api/admin/users/replace-with-disposable-user-id
+
+### Reviews for a movie (public, 200, newest first)
+GET {{base}}/api/movies/603/reviews
+
+### Write a review (201 signed in, 401 signed out, 409 if already reviewed, 503 if TMDB can't verify a new movie)
+# @name review
+POST {{base}}/api/movies/603/reviews
+Content-Type: application/json
+
+{"rating":9,"text":"Still the best sci-fi action movie."}
+
+### Invalid review (400)
+POST {{base}}/api/movies/603/reviews
+Content-Type: application/json
+
+{"rating":11,"text":""}
+
+### Movie TMDB doesn't have (404)
+POST {{base}}/api/movies/999999999/reviews
+Content-Type: application/json
+
+{"rating":5,"text":"Not a real movie."}
+
+### Edit your review (200 as author or Admin, 403 for anyone else)
+PUT {{base}}/api/reviews/{{review.response.body.$._id}}
+Content-Type: application/json
+
+{"rating":10}
+
+### Delete your review (204 as author or Admin, 403 for anyone else, 404 once deleted)
+DELETE {{base}}/api/reviews/{{review.response.body.$._id}}

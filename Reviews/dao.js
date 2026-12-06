@@ -32,6 +32,9 @@ export function parseReviewInput(input, { partial = false } = {}) {
 
 export const createReview = ({ user, movie, rating, text }) => Review.create({ user, movie, rating, text });
 export const findReviewById = (rid) => Review.findById(rid);
+/** A review with author (any status) and movie populated, for route responses. */
+export const findReviewWithDetails = (rid) =>
+  Review.findById(rid).populate({ path: "user", select: AUTHOR_FIELDS }).populate(movieSummary);
 export const findReviewByUserAndMovie = (user, movie) => Review.findOne({ user, movie });
 
 export const updateReview = (rid, changes) =>
