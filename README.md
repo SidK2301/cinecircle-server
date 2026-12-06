@@ -72,7 +72,9 @@ The Admin role is managed by the seed runner. Admins cannot delete their own acc
 
 ## Movies, reviews and watchlist API
 
-Owner: Shreyash. Search and details pages call TMDB from the client (`services/tmdb.ts` in the client repo). This API stores what users create, plus a local copy of each movie they touch. The server reads `TMDB_API_KEY` (the same key as the client) to fill that copy from TMDB itself, so stored movie details never depend on what a client sends.
+Owner: Shreyash. Search and details pages call TMDB from the client (`services/tmdb.ts` in the client repo). This API stores what users create, plus a local copy of each movie they touch. The server reads `TMDB_API_KEY` (the same key as the client) and fills that copy only from its own TMDB lookup. Clients send just the movie ID, never movie details.
+
+**When TMDB is down or the key is missing:** a movie already stored (verified earlier) keeps working, unchanged, even if it is due for its weekly refresh. A movie that is not stored yet can't be verified, so reviewing, saving or listing it returns **503** and nothing is stored.
 
 **Status:** the Movie and Review models and the helpers below are implemented. Every route in the table is **planned** and lands in a later PR from the `shreyash/movies-reviews-watchlist` branch; until then, mock against these shapes.
 
@@ -81,7 +83,6 @@ Owner: Shreyash. Search and details pages call TMDB from the client (`services/t
 | Name | Shape |
 |---|---|
 | Movie summary | `{ _id, title, posterPath, releaseDate, genres }`. `_id` is the TMDB ID string, `posterPath` is a TMDB image path or `null`, `releaseDate` is `YYYY-MM-DD` or `null`. |
-| Movie snapshot (input, optional) | `{ title?, posterPath?, releaseDate?, genres? }`, sent by the client from TMDB data. It is a fallback only: the server stores TMDB's own data when it can reach TMDB. When it cannot, the snapshot is used only to create a movie that is not stored yet (`title` required), never to change a stored one. |
 | Review | `{ _id, rating, text, createdAt, updatedAt, userId, movieId, author?, movie? }`. `rating` is a whole number from 1 to 10 and `text` is 1–2000 characters. `author` is a session-user summary and `movie` is a movie summary; each route below says which it includes. |
 | Rating stats | `{ [movieId]: { average, count } }`. `average` is rounded to one decimal place. Only reviews by active accounts count; movies with none are left out. |
 | Admin review | A review whose `author` is the session-user summary plus `status` (`active` or `deleting`), or `null` if the account no longer exists, with `movie` included. |
@@ -93,16 +94,16 @@ Owner: Shreyash. Search and details pages call TMDB from the client (`services/t
 |---|---|---|---|---|
 | GET `/api/movies/ratings?ids=603,27205` | Public | Up to 50 TMDB IDs | 200, rating stats | Planned |
 | GET `/api/movies/:movieId/reviews` | Public | None | 200, reviews with `author`, newest first | Planned |
-| POST `/api/movies/:movieId/reviews` | Signed in | `{ rating, text, movie: snapshot }` | 201, review with `author` and `movie` | Planned |
+| POST `/api/movies/:movieId/reviews` | Signed in | `{ rating, text }` | 201, review with `author` and `movie` | Planned |
 | PUT `/api/reviews/:rid` | Author or Admin | `{ rating?, text? }` | 200, review with `author` and `movie` | Planned |
 | DELETE `/api/reviews/:rid` | Author or Admin | None | 204 | Planned |
 | GET `/api/users/:uid/reviews` | Public, active profile | None | 200, reviews with `movie`, newest first | Planned |
 | GET `/api/users/:uid/watchlist` | Public, active profile | None | 200, watchlist items, newest first | Planned |
-| POST `/api/users/:uid/watchlist` | Signed in as `:uid` | `{ movieId, movie: snapshot }` | 201 when added, 200 when already saved; the item | Planned |
+| POST `/api/users/:uid/watchlist` | Signed in as `:uid` | `{ movieId }` | 201 when added, 200 when already saved; the item | Planned |
 | DELETE `/api/users/:uid/watchlist/:movieId` | Signed in as `:uid` | None | 204, including when already removed | Planned |
 | GET `/api/admin/reviews` | Admin | None | 200, the newest 200 admin reviews | Planned |
 
-Errors use `{ message }`: 400 for an invalid movie ID, rating, text or snapshot; 404 when TMDB has no such movie, or when it cannot be verified and no snapshot title was sent; 401 when signed out; 403 when editing someone else's review or watchlist; 404 for a missing review or profile; 409 when the user has already reviewed the movie (edit the existing review instead). Each user has one review per movie. Public review lists, the Home feed and rating stats leave out reviews whose author is being deleted; the feed filters them out before applying its limit.
+Errors use `{ message }`: 400 for an invalid movie ID, rating or text; 401 when signed out; 403 when editing someone else's review or watchlist; 404 for a missing review or profile, or a movie TMDB doesn't have; 409 when the user has already reviewed the movie (edit the existing review instead); 503 when a movie isn't stored yet and TMDB can't be reached to verify it. Each user has one review per movie. Public review lists, the Home feed and rating stats leave out reviews whose author is being deleted; the feed filters them out before applying its limit.
 
 ### Shared server helpers
 
@@ -110,7 +111,7 @@ Reuse these rather than querying the collections directly:
 
 | Helper | Use |
 |---|---|
-| `parseMovieInput(movieId, snapshot)` and `await upsertMovie(parsed)` in `Movies/dao.js` | Validate the optional snapshot (null when invalid, so return 400), then make sure the Movie is stored. `upsertMovie` uses TMDB data, refreshed at most weekly; it returns `null` when the movie can't be found or verified (return 404). Partial snapshots never blank stored fields. Call them whenever a user reviews, saves or lists a movie. |
+| `isMovieId(id)` and `await upsertMovie(movieId)` in `Movies/dao.js` | Check the ID (400 when invalid), then make sure the Movie is stored, using only the server's TMDB lookup (refreshed at most weekly). Returns the movie, or `null` when TMDB has no such movie (return 404). Throws `MovieUnavailableError` (`status` 503, with a `message`) when the movie isn't stored and TMDB can't be reached; catch it and return 503. Call it whenever a user reviews, saves or lists a movie. |
 | `toMovieSummary(movie)` in `Movies/dao.js` | Movie summary JSON. |
 | `findLatestReviews(limit)` in `Reviews/dao.js` | The latest `limit` reviews by active accounts, with `author` and `movie` populated, for the Home feed. |
 | `findReviewsByUser(uid)` in `Reviews/dao.js` | A user's reviews with `movie` populated. |
