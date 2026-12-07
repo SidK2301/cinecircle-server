@@ -2,7 +2,7 @@
 
 ## Run locally
 
-Use Node 24 and a running MongoDB instance. Copy `.env.example` to `.env`, set a random `SESSION_SECRET` and your `TMDB_API_KEY`, then run `npm ci` and `npm run dev`. The default API port is 4000. The client forwards `/api/*` to this service and uses first-party session cookies.
+Use Node 24 and a running MongoDB instance. Copy `.env.example` to `.env`, set a random `SESSION_SECRET` and your `TMDB_API_KEY`, then run `npm ci` and `npm run dev`. The default API port is 4000. The client forwards Express requests to this service through the same-origin `/api/*` rewrite and uses first-party session cookies. The client also has a Next.js route handler at `/api/movies/search` for server-side TMDB search; that route is not handled by Express.
 
 On Render, set `DATABASE_CONNECTION_STRING` to the Atlas connection string for the `cinecircle` database, `SESSION_SECRET` to a stable secret, `CLIENT_URL` to the Vercel origin, `TMDB_API_KEY` to the team's TMDB key, and `NODE_ENV=production`. Use `npm ci` as the build command and `npm start` as the start command. Set the client’s `API_ORIGIN` to the Render origin before deploying to Vercel. Check `/api/health` through Vercel before testing accounts.
 
@@ -33,7 +33,7 @@ Use `requireUser` before protected handlers and chain `requireRole(...roles)` fo
 | `UserLists` | `{ uid: string }` | Itisha |
 | `MovieLists` | `{ movieId: string }` | Itisha |
 
-Each component fetches its own data. The auth contract above is implemented. Agree on the exact payloads for the follow, review, watchlist, list, feed and moderation routes before those features are integrated.
+These components are integrated and fetch their own data. The auth, follow, review, watchlist, list, feed, and moderation routes described below are implemented.
 
 ### Reserved seed identities
 
@@ -68,7 +68,7 @@ Follow and unfollow are idempotent. Self-follow returns 400. `deleteFollowsByUse
 | PUT `/api/admin/users/:uid/role` | Admin session and `{ role }` with `MEMBER` or `CURATOR` | 200, updated user summary plus `status` |
 | DELETE `/api/admin/users/:uid` | Admin session | 204, including repeated deletes |
 
-The Admin role is managed by the seed runner. Admins cannot delete their own account. Deletion marks the account as `deleting`, runs all functions in `cleanup/userCleanup.js`, and removes the user record after cleanup succeeds. Teammates add idempotent cleanup functions accepting a user ID. Retrying a failed delete reruns cleanup.
+The Admin role is managed by the seed runner. Admins cannot delete their own account. Deletion marks the account as `deleting`, runs all registered functions in `cleanup/userCleanup.js`, and removes the user record after cleanup succeeds. Review, watchlist, recommendation-list, and follow cleanup handlers are registered. Retrying a failed delete reruns cleanup.
 
 ## Movies, reviews and watchlist API
 

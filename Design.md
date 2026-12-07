@@ -8,13 +8,14 @@ direction LR
 class User {
   +String _id
   +String username
-  +String passwordHash
+  +String password
   +String firstName
   +String lastName
   +String email
   +String phone
   +String role
   +String status
+  +Date createdAt
 }
 class Member {
   +String[] favoriteGenres
@@ -30,25 +31,29 @@ class Movie {
   +String _id
   +String title
   +String posterPath
-  +Date releaseDate
+  +String releaseDate
   +String[] genres
+  +Date createdAt
+  +Date updatedAt
 }
 class Review {
-  +String authorId
-  +String movieId
+  +String user
+  +String movie
   +Number rating
   +String text
   +Date createdAt
+  +Date updatedAt
 }
 class RecommendationList {
-  +String curatorId
+  +String curator
   +String title
   +String description
   +Array items
 }
 class WatchlistItem {
-  +String userId
-  +String movieId
+  +String user
+  +String movie
+  +Date createdAt
 }
 class Follow {
   +String follower
@@ -69,7 +74,13 @@ User "1" --> "0..*" Follow : following
 
 ## Implementation notes
 
-- `User`, its three Mongoose discriminators, and `Follow` are implemented. The database stores the password hash in the `password` field. Follow pairs are unique and use string user IDs.
-- `Movie`, `Review`, `WatchlistItem`, and `RecommendationList` describe the next implementation stage. Confirm planned field names in the API contract before integrating.
-- List items embed a movie reference, optional note, and order. Only Curators can create and edit lists. Ownership stays attached to the user after demotion so their published lists remain readable.
-- `Follow` models a many-to-many relationship between users. `WatchlistItem` models a many-to-many relationship between users and movies. Embedded list items model a many-to-many relationship between recommendation lists and movies.
+- The diagram reflects the implemented Mongoose models: `User` with Member, Curator, and Admin discriminators; `Movie`; `Review`; `RecommendationList`; `WatchlistItem`; and `Follow`.
+- Passwords are stored as bcrypt hashes in the `password` field, which is excluded from normal queries. User and association IDs are strings; movie IDs are TMDB IDs stored as strings.
+- `Review.user` and `Review.movie` reference their author and movie. A user can write one review per movie. `WatchlistItem` uniquely associates a user with a movie.
+- Recommendation lists belong to a Curator. Their ordered items embed the movie ID, optional note, and order value.
+- `Follow` represents user-to-user follows; `WatchlistItem` represents the user-to-movie relationship; list items represent the recommendation-list-to-movie relationship.
+- The server routes and corresponding client pages are implemented. See the API route tables in `README.md` and the client route list in the client repository README.
+
+## Home feeds
+
+`GET /api/feed/recent` returns recent reviews and newest members. Authenticated users also see `GET /api/feed/me`, which returns recent reviews by people they follow. Curators see a Home section linking to their recommendation lists.
