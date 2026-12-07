@@ -6,6 +6,7 @@ import {
   findListById,
   findListsByCurator,
   findListsForMovie,
+  parseListInput,
   updateList
 } from "./dao.js";
 
@@ -16,11 +17,11 @@ recommendationLists.get("/", requireUser, requireRole("CURATOR"), async (req, re
 });
 
 recommendationLists.post("/", requireUser, requireRole("CURATOR"), async (req, res) => {
-  const { title, description, items } = req.body;
-  if (!title || typeof title !== "string") {
-    return res.status(400).json({ message: "A list title is required." });
+  const fields = parseListInput(req.body);
+  if (!fields) {
+    return res.status(400).json({ message: "Check the title, description and items and try again." });
   }
-  const list = await createList(req.user.id, { title, description, items });
+  const list = await createList(req.user.id, fields);
   res.status(201).json(list);
 });
 
@@ -42,8 +43,11 @@ async function requireOwnerAndCurator(req, res, next) {
 }
 
 recommendationLists.put("/:lid", requireUser, requireOwnerAndCurator, async (req, res) => {
-  const { title, description, items } = req.body;
-  const updated = await updateList(req.params.lid, { title, description, items });
+  const fields = parseListInput(req.body, { partial: true });
+  if (!fields) {
+    return res.status(400).json({ message: "Check the title, description and items and try again." });
+  }
+  const updated = await updateList(req.params.lid, fields);
   res.json(updated);
 });
 
