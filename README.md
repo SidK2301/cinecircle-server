@@ -118,7 +118,7 @@ Reuse these rather than querying the collections directly:
 | `findRatingStats(movieIds)` in `Reviews/dao.js` | Rating stats for several movies, active accounts only. |
 | `toReviewJson(review)` and `toAdminReviewJson(review)` in `Reviews/dao.js` | Review JSON and admin review JSON. |
 
-**Deletion hooks:** `deleteReviewsByUser(uid)` is implemented in `Reviews/dao.js`. Registering it in `cleanup/userCleanup.js` is **planned**, as is `deleteWatchlistByUser(uid)`, which arrives with the watchlist model.
+**Deletion hooks:** `deleteReviewsByUser(uid)` (`Reviews/dao.js`) is registered in `cleanup/userCleanup.js`, so deleting a user removes their reviews. `deleteWatchlistByUser(uid)` is **planned** and arrives with the watchlist.
 
 ## Demo seed commands
 
