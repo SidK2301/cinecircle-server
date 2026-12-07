@@ -10,6 +10,7 @@ import { Review } from "./Reviews/model.js";
 import { movieReviews, reviews, userReviews } from "./Reviews/routes.js";
 import { User } from "./Users/model.js";
 import { users } from "./Users/routes.js";
+import { feed } from "./Feed/routes.js";
 import { RecommendationList } from "./RecommendationLists/model.js";
 import { recommendationLists, listsForMovie, listsForCurator } from "./RecommendationLists/routes.js";
 
@@ -45,6 +46,7 @@ app.use("/api/users", users);
 app.use("/api/users", userReviews);
 app.get("/api/users/:uid/lists", listsForCurator);
 app.use("/api/admin", admin);
+app.use("/api/feed", feed);
 app.use("/api/lists", recommendationLists);
 app.use("/api/movies", movieReviews);
 app.get("/api/movies/:movieId/lists", listsForMovie);
