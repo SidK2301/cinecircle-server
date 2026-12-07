@@ -98,12 +98,12 @@ Owner: Shreyash. Search and details pages call TMDB from the client (`services/t
 | PUT `/api/reviews/:rid` | Author or Admin | `{ rating?, text? }` | 200, review with `author` and `movie` | Implemented |
 | DELETE `/api/reviews/:rid` | Author or Admin | None | 204 | Implemented |
 | GET `/api/users/:uid/reviews` | Public, active profile | None | 200, reviews with `movie`, newest first | Implemented |
-| GET `/api/users/:uid/watchlist` | Public, active profile | None | 200, watchlist items, newest first | Planned |
-| POST `/api/users/:uid/watchlist` | Signed in as `:uid` | `{ movieId }` | 201 when added, 200 when already saved; the item | Planned |
-| DELETE `/api/users/:uid/watchlist/:movieId` | Signed in as `:uid` | None | 204, including when already removed | Planned |
+| GET `/api/users/:uid/watchlist` | Public, active profile | None | 200, watchlist items, newest first | Implemented |
+| POST `/api/users/:uid/watchlist` | Signed in as `:uid`, Member or Curator | `{ movieId }` | 201 when added, 200 when already saved; the item | Implemented |
+| DELETE `/api/users/:uid/watchlist/:movieId` | Signed in as `:uid`, Member or Curator | None | 204, including when already removed | Implemented |
 | GET `/api/admin/reviews` | Admin | None | 200, the newest 200 admin reviews | Planned |
 
-Errors use `{ message }`: 400 for an invalid movie ID, rating or text; 401 when signed out; 403 when editing someone else's review or watchlist; 404 for a missing review or profile, or a movie TMDB doesn't have; 409 when the user has already reviewed the movie (edit the existing review instead); 503 when a movie isn't stored yet and TMDB can't be reached to verify it. Each user has one review per movie. Public review lists, the Home feed and rating stats leave out reviews whose author is being deleted; the feed filters them out before applying its limit.
+Errors use `{ message }`: 400 for an invalid movie ID, rating or text; 401 when signed out; 403 when editing someone else's review or watchlist, or when an Admin uses the watchlist; 404 for a missing review or profile, or a movie TMDB doesn't have; 409 when the user has already reviewed the movie (edit the existing review instead); 503 when a movie isn't stored yet and TMDB can't be reached to verify it. Each user has one review per movie. Public review lists, the Home feed and rating stats leave out reviews whose author is being deleted; the feed filters them out before applying its limit.
 
 ### Shared server helpers
 
@@ -118,7 +118,7 @@ Reuse these rather than querying the collections directly:
 | `findRatingStats(movieIds)` in `Reviews/dao.js` | Rating stats for several movies, active accounts only. |
 | `toReviewJson(review)` and `toAdminReviewJson(review)` in `Reviews/dao.js` | Review JSON and admin review JSON. |
 
-**Deletion hooks:** `deleteReviewsByUser(uid)` is implemented in `Reviews/dao.js`. Registering it in `cleanup/userCleanup.js` is **planned**, as is `deleteWatchlistByUser(uid)`, which arrives with the watchlist model.
+**Deletion hooks:** `deleteReviewsByUser(uid)` (`Reviews/dao.js`) and `deleteWatchlistByUser(uid)` (`Watchlist/dao.js`) are implemented. Registering them in `cleanup/userCleanup.js` is **planned**.
 
 ## Demo seed commands
 
