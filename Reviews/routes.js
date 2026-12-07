@@ -4,7 +4,7 @@ import { isMovieId, MovieUnavailableError, upsertMovie } from "../Movies/dao.js"
 import { findUserById } from "../Users/dao.js";
 import { roles } from "../Users/schema.js";
 import {
-  createReview, deleteReview, findReviewById, findReviewByUserAndMovie, findReviewsByMovie, findReviewsByUser,
+  createReview, deleteReview, findRatingStats, findReviewById, findReviewByUserAndMovie, findReviewsByMovie, findReviewsByUser,
   findReviewWithDetails, parseReviewInput, toReviewJson, updateReview
 } from "./dao.js";
 
@@ -17,6 +17,21 @@ const noStore = (_req, res, next) => {
 // Mounted at /api/movies.
 export const movieReviews = Router();
 movieReviews.use(noStore);
+
+const MAX_RATING_IDS = 50;
+
+// GET /api/movies/ratings?ids=603,27205 -> { [movieId]: { average, count } }
+movieReviews.get("/ratings", async (req, res) => {
+  const { ids } = req.query;
+  if (ids === undefined || ids === "") return res.json({});
+  if (typeof ids !== "string") return res.status(400).json({ message: "Send ids as a comma-separated list." });
+  const movieIds = [...new Set(ids.split(",").map((id) => id.trim()).filter(Boolean))];
+  if (movieIds.length > MAX_RATING_IDS) {
+    return res.status(400).json({ message: `Ask for at most ${MAX_RATING_IDS} movies at a time.` });
+  }
+  if (!movieIds.every(isMovieId)) return res.status(400).json({ message: "Enter valid movie IDs." });
+  res.json(await findRatingStats(movieIds));
+});
 
 movieReviews.get("/:movieId/reviews", async (req, res) => {
   if (!isMovieId(req.params.movieId)) return res.status(400).json({ message: "Enter a valid movie ID." });

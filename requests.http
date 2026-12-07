@@ -103,3 +103,18 @@ DELETE {{base}}/api/reviews/{{review.response.body.$._id}}
 
 ### A user's reviews (public, 200 with movie summaries, 404 for a missing or deleting profile)
 GET {{base}}/api/users/{{uid}}/reviews
+
+### A user's watchlist (public, 200, newest first)
+GET {{base}}/api/users/{{uid}}/watchlist
+
+### Add to your watchlist (201 added, 200 already saved, 403 for someone else's or as Admin, 404 unknown movie, 503 TMDB down)
+POST {{base}}/api/users/{{uid}}/watchlist
+Content-Type: application/json
+
+{"movieId":"603"}
+
+### Remove from your watchlist (204, including when already removed)
+DELETE {{base}}/api/users/{{uid}}/watchlist/603
+
+### Average ratings for several movies (public, 200; 400 for bad or more than 50 IDs)
+GET {{base}}/api/movies/ratings?ids=603,27205,155

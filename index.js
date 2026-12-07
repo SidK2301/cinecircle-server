@@ -8,6 +8,8 @@ import { admin } from "./Admin/routes.js";
 import { Follow } from "./Follows/model.js";
 import { Review } from "./Reviews/model.js";
 import { movieReviews, reviews, userReviews } from "./Reviews/routes.js";
+import { WatchlistItem } from "./Watchlist/model.js";
+import { watchlist } from "./Watchlist/routes.js";
 import { User } from "./Users/model.js";
 import { users } from "./Users/routes.js";
 import { feed } from "./Feed/routes.js";
@@ -20,7 +22,7 @@ if (!DATABASE_CONNECTION_STRING || !SESSION_SECRET || !CLIENT_URL) {
 }
 
 await mongoose.connect(DATABASE_CONNECTION_STRING);
-await Promise.all([User.init(), Follow.init(), Review.init(), RecommendationList.init()]);
+await Promise.all([User.init(), Follow.init(), Review.init(), RecommendationList.init(), WatchlistItem.init()]);
 
 const app = express();
 const production = NODE_ENV === "production";
@@ -44,6 +46,7 @@ app.use(session({
 }));
 app.use("/api/users", users);
 app.use("/api/users", userReviews);
+app.use("/api/users", watchlist);
 app.get("/api/users/:uid/lists", listsForCurator);
 app.use("/api/admin", admin);
 app.use("/api/feed", feed);
