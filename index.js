@@ -8,6 +8,7 @@ import { admin } from "./Admin/routes.js";
 import { Follow } from "./Follows/model.js";
 import { User } from "./Users/model.js";
 import { users } from "./Users/routes.js";
+import { feed } from "./Feed/routes.js";
 
 const { DATABASE_CONNECTION_STRING, SESSION_SECRET, CLIENT_URL, NODE_ENV, PORT = 4000 } = process.env;
 if (!DATABASE_CONNECTION_STRING || !SESSION_SECRET || !CLIENT_URL) {
@@ -39,6 +40,7 @@ app.use(session({
 }));
 app.use("/api/users", users);
 app.use("/api/admin", admin);
+app.use("/api/feed", feed);
 app.use((_req, res) => res.status(404).json({ message: "Route not found." }));
 app.use((error, _req, res, next) => {
   if (res.headersSent) return next(error);
