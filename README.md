@@ -92,7 +92,7 @@ Owner: Shreyash. Search and details pages call TMDB from the client (`services/t
 
 | Method and path | Access | Input | Success | Status |
 |---|---|---|---|---|
-| GET `/api/movies/ratings?ids=603,27205` | Public | Up to 50 TMDB IDs | 200, rating stats | Planned |
+| GET `/api/movies/ratings?ids=603,27205` | Public | Up to 50 comma-separated TMDB IDs; none returns `{}` | 200, rating stats | Implemented |
 | GET `/api/movies/:movieId/reviews` | Public | None | 200, reviews with `author`, newest first | Implemented |
 | POST `/api/movies/:movieId/reviews` | Signed in | `{ rating, text }` | 201, review with `author` and `movie` | Implemented |
 | PUT `/api/reviews/:rid` | Author or Admin | `{ rating?, text? }` | 200, review with `author` and `movie` | Implemented |

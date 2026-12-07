@@ -115,3 +115,6 @@ Content-Type: application/json
 
 ### Remove from your watchlist (204, including when already removed)
 DELETE {{base}}/api/users/{{uid}}/watchlist/603
+
+### Average ratings for several movies (public, 200; 400 for bad or more than 50 IDs)
+GET {{base}}/api/movies/ratings?ids=603,27205,155
