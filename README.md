@@ -2,9 +2,9 @@
 
 ## Run locally
 
-Use Node 24 and a running MongoDB instance. Copy `.env.example` to `.env`, set a random `SESSION_SECRET`, then run `npm ci` and `npm run dev`. The default API port is 4000. The client forwards `/api/*` to this service and uses first-party session cookies.
+Use Node 24 and a running MongoDB instance. Copy `.env.example` to `.env`, set a random `SESSION_SECRET` and your `TMDB_API_KEY`, then run `npm ci` and `npm run dev`. The default API port is 4000. The client forwards `/api/*` to this service and uses first-party session cookies.
 
-On Render, set `DATABASE_CONNECTION_STRING` to the Atlas connection string for the `cinecircle` database, `SESSION_SECRET` to a stable secret, `CLIENT_URL` to the Vercel origin, and `NODE_ENV=production`. Use `npm ci` as the build command and `npm start` as the start command. Set the client’s `API_ORIGIN` to the Render origin before deploying to Vercel. Check `/api/health` through Vercel before testing accounts.
+On Render, set `DATABASE_CONNECTION_STRING` to the Atlas connection string for the `cinecircle` database, `SESSION_SECRET` to a stable secret, `CLIENT_URL` to the Vercel origin, `TMDB_API_KEY` to the team's TMDB key, and `NODE_ENV=production`. Use `npm ci` as the build command and `npm start` as the start command. Set the client’s `API_ORIGIN` to the Render origin before deploying to Vercel. Check `/api/health` through Vercel before testing accounts.
 
 ## Phase 1 API contract
 
@@ -69,6 +69,56 @@ Follow and unfollow are idempotent. Self-follow returns 400. `deleteFollowsByUse
 | DELETE `/api/admin/users/:uid` | Admin session | 204, including repeated deletes |
 
 The Admin role is managed by the seed runner. Admins cannot delete their own account. Deletion marks the account as `deleting`, runs all functions in `cleanup/userCleanup.js`, and removes the user record after cleanup succeeds. Teammates add idempotent cleanup functions accepting a user ID. Retrying a failed delete reruns cleanup.
+
+## Movies, reviews and watchlist API
+
+Owner: Shreyash. Search and details pages call TMDB from the client (`services/tmdb.ts` in the client repo). This API stores what users create, plus a local copy of each movie they touch. The server reads `TMDB_API_KEY` (the same key as the client) and fills that copy only from its own TMDB lookup. Clients send just the movie ID, never movie details.
+
+**When TMDB is down or the key is missing:** a movie already stored (verified earlier) keeps working, unchanged, even if it is due for its weekly refresh. A movie that is not stored yet can't be verified, so reviewing, saving or listing it returns **503** and nothing is stored.
+
+**Status:** the Movie and Review models, the helpers below and the routes marked **Implemented** are live. Routes marked **Planned** land in later PRs; until then, mock against these shapes.
+
+### Shapes
+
+| Name | Shape |
+|---|---|
+| Movie summary | `{ _id, title, posterPath, releaseDate, genres }`. `_id` is the TMDB ID string, `posterPath` is a TMDB image path or `null`, `releaseDate` is `YYYY-MM-DD` or `null`. |
+| Review | `{ _id, rating, text, createdAt, updatedAt, userId, movieId, author?, movie? }`. `rating` is a whole number from 1 to 10 and `text` is 1–2000 characters. `author` is a session-user summary and `movie` is a movie summary; each route below says which it includes. |
+| Rating stats | `{ [movieId]: { average, count } }`. `average` is rounded to one decimal place. Only reviews by active accounts count; movies with none are left out. |
+| Admin review | A review whose `author` is the session-user summary plus `status` (`active` or `deleting`), or `null` if the account no longer exists, with `movie` included. |
+| Watchlist item | `{ movieId, movie, addedAt }`, where `movie` is a movie summary. |
+
+### Routes
+
+| Method and path | Access | Input | Success | Status |
+|---|---|---|---|---|
+| GET `/api/movies/ratings?ids=603,27205` | Public | Up to 50 TMDB IDs | 200, rating stats | Planned |
+| GET `/api/movies/:movieId/reviews` | Public | None | 200, reviews with `author`, newest first | Implemented |
+| POST `/api/movies/:movieId/reviews` | Signed in | `{ rating, text }` | 201, review with `author` and `movie` | Implemented |
+| PUT `/api/reviews/:rid` | Author or Admin | `{ rating?, text? }` | 200, review with `author` and `movie` | Implemented |
+| DELETE `/api/reviews/:rid` | Author or Admin | None | 204 | Implemented |
+| GET `/api/users/:uid/reviews` | Public, active profile | None | 200, reviews with `movie`, newest first | Implemented |
+| GET `/api/users/:uid/watchlist` | Public, active profile | None | 200, watchlist items, newest first | Planned |
+| POST `/api/users/:uid/watchlist` | Signed in as `:uid` | `{ movieId }` | 201 when added, 200 when already saved; the item | Planned |
+| DELETE `/api/users/:uid/watchlist/:movieId` | Signed in as `:uid` | None | 204, including when already removed | Planned |
+| GET `/api/admin/reviews` | Admin | None | 200, the newest 200 admin reviews | Planned |
+
+Errors use `{ message }`: 400 for an invalid movie ID, rating or text; 401 when signed out; 403 when editing someone else's review or watchlist; 404 for a missing review or profile, or a movie TMDB doesn't have; 409 when the user has already reviewed the movie (edit the existing review instead); 503 when a movie isn't stored yet and TMDB can't be reached to verify it. Each user has one review per movie. Public review lists, the Home feed and rating stats leave out reviews whose author is being deleted; the feed filters them out before applying its limit.
+
+### Shared server helpers
+
+Reuse these rather than querying the collections directly:
+
+| Helper | Use |
+|---|---|
+| `isMovieId(id)` and `await upsertMovie(movieId)` in `Movies/dao.js` | Check the ID (400 when invalid), then make sure the Movie is stored, using only the server's TMDB lookup (refreshed at most weekly). Returns the movie, or `null` when TMDB has no such movie (return 404). Throws `MovieUnavailableError` (`status` 503, with a `message`) when the movie isn't stored and TMDB can't be reached; catch it and return 503. Call it whenever a user reviews, saves or lists a movie. |
+| `toMovieSummary(movie)` in `Movies/dao.js` | Movie summary JSON. |
+| `findLatestReviews(limit)` in `Reviews/dao.js` | The latest `limit` reviews by active accounts, with `author` and `movie` populated, for the Home feed. |
+| `findReviewsByUser(uid)` in `Reviews/dao.js` | A user's reviews with `movie` populated. |
+| `findRatingStats(movieIds)` in `Reviews/dao.js` | Rating stats for several movies, active accounts only. |
+| `toReviewJson(review)` and `toAdminReviewJson(review)` in `Reviews/dao.js` | Review JSON and admin review JSON. |
+
+**Deletion hooks:** `deleteReviewsByUser(uid)` (`Reviews/dao.js`) is registered in `cleanup/userCleanup.js`, so deleting a user removes their reviews. `deleteWatchlistByUser(uid)` is **planned** and arrives with the watchlist.
 
 ## Demo seed commands
 
