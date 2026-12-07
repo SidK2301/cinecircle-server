@@ -76,7 +76,7 @@ Owner: Shreyash. Search and details pages call TMDB from the client (`services/t
 
 **When TMDB is down or the key is missing:** a movie already stored (verified earlier) keeps working, unchanged, even if it is due for its weekly refresh. A movie that is not stored yet can't be verified, so reviewing, saving or listing it returns **503** and nothing is stored.
 
-**Status:** the Movie and Review models and the helpers below are implemented. Every route in the table is **planned** and lands in a later PR from the `shreyash/movies-reviews-watchlist` branch; until then, mock against these shapes.
+**Status:** the Movie and Review models, the helpers below and the routes marked **Implemented** are live. Routes marked **Planned** land in later PRs; until then, mock against these shapes.
 
 ### Shapes
 
@@ -93,11 +93,11 @@ Owner: Shreyash. Search and details pages call TMDB from the client (`services/t
 | Method and path | Access | Input | Success | Status |
 |---|---|---|---|---|
 | GET `/api/movies/ratings?ids=603,27205` | Public | Up to 50 TMDB IDs | 200, rating stats | Planned |
-| GET `/api/movies/:movieId/reviews` | Public | None | 200, reviews with `author`, newest first | Planned |
-| POST `/api/movies/:movieId/reviews` | Signed in | `{ rating, text }` | 201, review with `author` and `movie` | Planned |
-| PUT `/api/reviews/:rid` | Author or Admin | `{ rating?, text? }` | 200, review with `author` and `movie` | Planned |
-| DELETE `/api/reviews/:rid` | Author or Admin | None | 204 | Planned |
-| GET `/api/users/:uid/reviews` | Public, active profile | None | 200, reviews with `movie`, newest first | Planned |
+| GET `/api/movies/:movieId/reviews` | Public | None | 200, reviews with `author`, newest first | Implemented |
+| POST `/api/movies/:movieId/reviews` | Signed in | `{ rating, text }` | 201, review with `author` and `movie` | Implemented |
+| PUT `/api/reviews/:rid` | Author or Admin | `{ rating?, text? }` | 200, review with `author` and `movie` | Implemented |
+| DELETE `/api/reviews/:rid` | Author or Admin | None | 204 | Implemented |
+| GET `/api/users/:uid/reviews` | Public, active profile | None | 200, reviews with `movie`, newest first | Implemented |
 | GET `/api/users/:uid/watchlist` | Public, active profile | None | 200, watchlist items, newest first | Planned |
 | POST `/api/users/:uid/watchlist` | Signed in as `:uid` | `{ movieId }` | 201 when added, 200 when already saved; the item | Planned |
 | DELETE `/api/users/:uid/watchlist/:movieId` | Signed in as `:uid` | None | 204, including when already removed | Planned |
@@ -118,7 +118,7 @@ Reuse these rather than querying the collections directly:
 | `findRatingStats(movieIds)` in `Reviews/dao.js` | Rating stats for several movies, active accounts only. |
 | `toReviewJson(review)` and `toAdminReviewJson(review)` in `Reviews/dao.js` | Review JSON and admin review JSON. |
 
-**Deletion hooks:** `deleteReviewsByUser(uid)` is implemented in `Reviews/dao.js`. Registering it in `cleanup/userCleanup.js` is **planned**, as is `deleteWatchlistByUser(uid)`, which arrives with the watchlist model.
+**Deletion hooks:** `deleteReviewsByUser(uid)` (`Reviews/dao.js`) is registered in `cleanup/userCleanup.js`, so deleting a user removes their reviews. `deleteWatchlistByUser(uid)` is **planned** and arrives with the watchlist.
 
 ## Demo seed commands
 

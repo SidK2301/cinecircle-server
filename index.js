@@ -6,6 +6,8 @@ import session from "express-session";
 import mongoose from "mongoose";
 import { admin } from "./Admin/routes.js";
 import { Follow } from "./Follows/model.js";
+import { Review } from "./Reviews/model.js";
+import { movieReviews, reviews, userReviews } from "./Reviews/routes.js";
 import { User } from "./Users/model.js";
 import { users } from "./Users/routes.js";
 
@@ -15,7 +17,7 @@ if (!DATABASE_CONNECTION_STRING || !SESSION_SECRET || !CLIENT_URL) {
 }
 
 await mongoose.connect(DATABASE_CONNECTION_STRING);
-await Promise.all([User.init(), Follow.init()]);
+await Promise.all([User.init(), Follow.init(), Review.init()]);
 
 const app = express();
 const production = NODE_ENV === "production";
@@ -38,7 +40,10 @@ app.use(session({
   cookie: { httpOnly: true, secure: production, sameSite: "lax", maxAge: 7 * 24 * 60 * 60 * 1000 }
 }));
 app.use("/api/users", users);
+app.use("/api/users", userReviews);
 app.use("/api/admin", admin);
+app.use("/api/movies", movieReviews);
+app.use("/api/reviews", reviews);
 app.use((_req, res) => res.status(404).json({ message: "Route not found." }));
 app.use((error, _req, res, next) => {
   if (res.headersSent) return next(error);
