@@ -122,8 +122,10 @@ Reuse these rather than querying the collections directly:
 
 ## Demo seed commands
 
-Set `SEED_PASSWORD` in the local environment or the deployment environment and run `npm run seed:all`. The seven usernames above are reserved. The runner writes only demo users and follows with fixed IDs. It leaves other accounts and data in place. Share the password privately.
+Set `SEED_PASSWORD` in the local environment or the deployment environment and run `npm run seed:all`. The seven usernames above are reserved. The runner writes demo users, follows, movies, reviews, watchlist items and recommendation lists, each upserted by a fixed ID. It leaves other accounts and data in place. Share the password privately.
+
+Movie details come from TMDB, so set `TMDB_API_KEY` before seeding. If TMDB can't be reached, the runner stores each demo movie with its title only and prints a warning; the app refreshes those records from TMDB the first time they're used. Running the seed again is safe: demo reviews and watchlist items are matched by fixed ID or by user and movie, so a review a demo account already wrote for the same movie is updated rather than duplicated.
 
 The optional `npm run seed:reset` accepts only `mongodb://localhost` or `mongodb://127.0.0.1` and uses a direct connection. It recreates demo accounts, removing their related data via the same cleanup list used for admin deletion. The standard seed command is appropriate for Atlas.
 
-Shreyash adds movie and review seed functions after follows. Itisha adds list seeds after movies and reviews. Each seed function should upsert its records by fixed ID.
+Seed order: users, follows, movies, reviews, watchlist items, then recommendation lists (`seed/all.js`). Demo reviews and watchlist items are in `seed/reviews.js` and `seed/watchlist.js`; demo movies are in `seed/movies.js`.
