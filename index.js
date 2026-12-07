@@ -11,7 +11,7 @@ import { movieReviews, reviews, userReviews } from "./Reviews/routes.js";
 import { User } from "./Users/model.js";
 import { users } from "./Users/routes.js";
 import { RecommendationList } from "./RecommendationLists/model.js";
-import { recommendationLists, listsForMovie } from "./RecommendationLists/routes.js";
+import { recommendationLists, listsForMovie, listsForCurator } from "./RecommendationLists/routes.js";
 
 const { DATABASE_CONNECTION_STRING, SESSION_SECRET, CLIENT_URL, NODE_ENV, PORT = 4000 } = process.env;
 if (!DATABASE_CONNECTION_STRING || !SESSION_SECRET || !CLIENT_URL) {
@@ -43,6 +43,7 @@ app.use(session({
 }));
 app.use("/api/users", users);
 app.use("/api/users", userReviews);
+app.get("/api/users/:uid/lists", listsForCurator);
 app.use("/api/admin", admin);
 app.use("/api/lists", recommendationLists);
 app.use("/api/movies", movieReviews);

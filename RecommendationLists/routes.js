@@ -55,3 +55,7 @@ recommendationLists.delete("/:lid", requireUser, requireOwnerAndCurator, async (
 export async function listsForMovie(req, res) {
   res.json(await findListsForMovie(req.params.movieId));
 }
+
+export async function listsForCurator(req, res) {
+  res.json(await findListsByCurator(req.params.uid));
+}
