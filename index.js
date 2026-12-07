@@ -6,9 +6,13 @@ import session from "express-session";
 import mongoose from "mongoose";
 import { admin } from "./Admin/routes.js";
 import { Follow } from "./Follows/model.js";
+import { Review } from "./Reviews/model.js";
+import { movieReviews, reviews, userReviews } from "./Reviews/routes.js";
 import { User } from "./Users/model.js";
 import { users } from "./Users/routes.js";
 import { feed } from "./Feed/routes.js";
+import { RecommendationList } from "./RecommendationLists/model.js";
+import { recommendationLists, listsForMovie, listsForCurator } from "./RecommendationLists/routes.js";
 
 const { DATABASE_CONNECTION_STRING, SESSION_SECRET, CLIENT_URL, NODE_ENV, PORT = 4000 } = process.env;
 if (!DATABASE_CONNECTION_STRING || !SESSION_SECRET || !CLIENT_URL) {
@@ -16,7 +20,7 @@ if (!DATABASE_CONNECTION_STRING || !SESSION_SECRET || !CLIENT_URL) {
 }
 
 await mongoose.connect(DATABASE_CONNECTION_STRING);
-await Promise.all([User.init(), Follow.init()]);
+await Promise.all([User.init(), Follow.init(), Review.init(), RecommendationList.init()]);
 
 const app = express();
 const production = NODE_ENV === "production";
@@ -39,8 +43,14 @@ app.use(session({
   cookie: { httpOnly: true, secure: production, sameSite: "lax", maxAge: 7 * 24 * 60 * 60 * 1000 }
 }));
 app.use("/api/users", users);
+app.use("/api/users", userReviews);
+app.get("/api/users/:uid/lists", listsForCurator);
 app.use("/api/admin", admin);
 app.use("/api/feed", feed);
+app.use("/api/lists", recommendationLists);
+app.use("/api/movies", movieReviews);
+app.get("/api/movies/:movieId/lists", listsForMovie);
+app.use("/api/reviews", reviews);
 app.use((_req, res) => res.status(404).json({ message: "Route not found." }));
 app.use((error, _req, res, next) => {
   if (res.headersSent) return next(error);
