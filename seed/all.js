@@ -4,10 +4,14 @@ import mongoose from "mongoose";
 import { Follow } from "../Follows/model.js";
 import { User } from "../Users/model.js";
 import { RecommendationList } from "../RecommendationLists/model.js";
+import { Review } from "../Reviews/model.js";
+import { WatchlistItem } from "../Watchlist/model.js";
 import { seedFollows } from "./follows.js";
 import { seedUsers } from "./users.js";
 import { seedLists } from "./lists.js";
-// Shreyash: import seedMovies and seedReviews here.
+import { seedMovies } from "./movies.js";
+import { seedReviews } from "./reviews.js";
+import { seedWatchlist } from "./watchlist.js";
 
 export function readSeedConfig() {
   const { DATABASE_CONNECTION_STRING, SEED_PASSWORD } = process.env;
@@ -19,12 +23,16 @@ export function readSeedConfig() {
 }
 
 export async function seedAll(password) {
-  await Promise.all([User.init(), Follow.init(), RecommendationList.init()]);
+  await Promise.all([User.init(), Follow.init(), Review.init(), WatchlistItem.init(), RecommendationList.init()]);
   await seedUsers(password);
   await seedFollows();
-  // await seedMovies();
-  // await seedReviews();
+  const movieFallbacks = await seedMovies();
+  await seedReviews();
+  await seedWatchlist();
   await seedLists();
+  if (movieFallbacks) {
+    console.warn(`TMDB was unavailable for ${movieFallbacks} demo movies; they were stored with titles only and will refresh from TMDB when first used. Set TMDB_API_KEY to seed full details.`);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -34,7 +42,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await seedAll(password);
     console.log("Demo records seeded.");
   } catch (error) {
-    console.error(error.code === 11000 ? "A demo username or follow conflicts with an existing record." : error.name === "Error" ? error.message : error.name);
+    console.error(error.code === 11000 ? "A demo username, follow, review or watchlist item conflicts with an existing record." : error.name === "Error" ? error.message : error.name);
     process.exitCode = 1;
   } finally {
     await mongoose.disconnect();
