@@ -3,10 +3,11 @@ import { pathToFileURL } from "node:url";
 import mongoose from "mongoose";
 import { Follow } from "../Follows/model.js";
 import { User } from "../Users/model.js";
+import { RecommendationList } from "../RecommendationLists/model.js";
 import { seedFollows } from "./follows.js";
 import { seedUsers } from "./users.js";
+import { seedLists } from "./lists.js";
 // Shreyash: import seedMovies and seedReviews here.
-// Itisha: import seedLists here.
 
 export function readSeedConfig() {
   const { DATABASE_CONNECTION_STRING, SEED_PASSWORD } = process.env;
@@ -18,12 +19,12 @@ export function readSeedConfig() {
 }
 
 export async function seedAll(password) {
-  await Promise.all([User.init(), Follow.init()]);
+  await Promise.all([User.init(), Follow.init(), RecommendationList.init()]);
   await seedUsers(password);
   await seedFollows();
   // await seedMovies();
   // await seedReviews();
-  // await seedLists();
+  await seedLists();
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
