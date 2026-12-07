@@ -76,7 +76,7 @@ Owner: Shreyash. Search and details pages call TMDB from the client (`services/t
 
 **When TMDB is down or the key is missing:** a movie already stored (verified earlier) keeps working, unchanged, even if it is due for its weekly refresh. A movie that is not stored yet can't be verified, so reviewing, saving or listing it returns **503** and nothing is stored.
 
-**Status:** the Movie and Review models, the helpers below and the routes marked **Implemented** are live. Routes marked **Planned** land in later PRs; until then, mock against these shapes.
+**Status:** the Movie and Review models, the helpers below and every route in this section are live.
 
 ### Shapes
 
@@ -101,7 +101,7 @@ Owner: Shreyash. Search and details pages call TMDB from the client (`services/t
 | GET `/api/users/:uid/watchlist` | Public, active profile | None | 200, watchlist items, newest first | Implemented |
 | POST `/api/users/:uid/watchlist` | Signed in as `:uid`, Member or Curator | `{ movieId }` | 201 when added, 200 when already saved; the item | Implemented |
 | DELETE `/api/users/:uid/watchlist/:movieId` | Signed in as `:uid`, Member or Curator | None | 204, including when already removed | Implemented |
-| GET `/api/admin/reviews` | Admin | None | 200, the newest 200 admin reviews | Planned |
+| GET `/api/admin/reviews` | Admin | None | 200, the newest 200 admin reviews, from every account | Implemented |
 
 Errors use `{ message }`: 400 for an invalid movie ID, rating or text; 401 when signed out; 403 when editing someone else's review or watchlist, or when an Admin uses the watchlist; 404 for a missing review or profile, or a movie TMDB doesn't have; 409 when the user has already reviewed the movie (edit the existing review instead); 503 when a movie isn't stored yet and TMDB can't be reached to verify it. Each user has one review per movie. Public review lists, the Home feed and rating stats leave out reviews whose author is being deleted; the feed filters them out before applying its limit.
 
