@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireRole, requireUser } from "../middleware/auth.js";
+import { findAllReviews, toAdminReviewJson } from "../Reviews/dao.js";
 import { findUserById } from "../Users/dao.js";
 import { roles } from "../Users/schema.js";
 import { changeUserRole, deleteUser, listUsers, toAdminUser } from "./dao.js";
@@ -29,6 +30,12 @@ admin.put("/users/:uid/role", async (req, res) => {
   const updated = await changeUserRole(user, role);
   if (!updated) return res.status(409).json({ message: "This account changed. Refresh and try again." });
   res.json(toAdminUser(updated));
+});
+
+// The newest 200 reviews from every account, including ones being deleted, for moderation.
+admin.get("/reviews", async (_req, res) => {
+  const reviews = await findAllReviews(200);
+  res.json(reviews.map(toAdminReviewJson));
 });
 
 admin.delete("/users/:uid", async (req, res) => {

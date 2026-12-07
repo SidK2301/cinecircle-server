@@ -67,6 +67,9 @@ Content-Type: application/json
 
 {"role":"MEMBER"}
 
+### All reviews for moderation (200 as Admin, newest 200; 403 as Member or Curator)
+GET {{base}}/api/admin/reviews
+
 ### Delete a disposable account (204 as Admin, including a retry)
 DELETE {{base}}/api/admin/users/replace-with-disposable-user-id
 
